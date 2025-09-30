@@ -1,0 +1,652 @@
+﻿@page "/register"
+@using System.ComponentModel
+@using CentralKitchen.Shared.Models.Accounts
+@inject HttpClient Http
+@using System.Text.RegularExpressions
+@using System.ComponentModel.DataAnnotations
+@using CentralKitchen.Client.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore.Metadata.Internal
+@inject IAuthService AuthService
+@inject IDialogService DialogService
+@inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+
+<div class="d-flex justify-content-center">
+    <MudCard class="col-8">
+        <MudCard class="card-body p-5 text-center">
+            <div class="row" style="margin-right: auto">
+                
+                <MudText Typo="Typo.h6" GutterBottom="true" Color="Color.Primary"> <MudIconButton Href="/" Icon="@Icons.Material.Filled.ArrowBack" Color="Color.Primary"/> Back</MudText>
+            </div>
+            <MudText Typo="Typo.h3" GutterBottom="true" Color="Color.Primary">Register</MudText>
+            <MudPaper Style="height: 600px;">
+                <MudStepper @bind-ActiveIndex="_index" OnPreviewInteraction="OnPreviewInteraction">
+                    <ChildContent>
+
+                        <MudStep Title="Contact Info" HasError="_1error" @bind-Completed="_1completed">
+                            <EditForm EditContext="@contactForm">
+                                <DataAnnotationsValidator/>
+                                <MudField class="" Label="Business Information" Variant="Variant.Outlined"
+                                          InnerPadding="true">
+                                    <div class="row">
+                                        <div class="col-12">
+                                            <MudTextField Id="BusinessName" Variant="Variant.Outlined"
+                                                          @bind-Value="registerContactRequest.BusinessName"
+                                                          Label="Business Name"
+                                                          For="@(() => registerContactRequest.BusinessName)"/>
+                                        </div>
+                                    </div>
+
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <MudSelect @bind-Value="registerContactRequest.TypeOfBusiness"
+                                                       Variant="Variant.Outlined"
+                                                       Label="Type of Business"
+                                                       Placeholder="Select Type of Business"
+                                                       For="@(() => registerContactRequest.TypeOfBusiness)">
+
+                                                @foreach (string type in _typeOfBusiness)
+                                                {
+                                                    <MudSelectItem Value="type">@type</MudSelectItem>
+                                                }
+
+                                            </MudSelect>
+
+                                        </div>
+                                        <div class="col-6">
+                                            <MudSelect @bind-Value="registerContactRequest.PreferredLocation"
+                                                       Variant="Variant.Outlined"
+                                                       Label="Preferred Location"
+                                                       Placeholder="Select Preferred Location">
+
+                                                @foreach (string location in _preferredLocation)
+                                                {
+                                                    <MudSelectItem Value="location">@location</MudSelectItem>
+                                                }
+
+                                            </MudSelect>
+                                        </div>
+                                    </div>
+                                </MudField>
+
+
+                                <br/>
+                                <br/>
+
+
+
+                                @* <MudTextField Id="SubTypeOfBusiness"  *@
+                                @*               @bind-Value="registerRequest.SubTypeOfBusiness" *@
+                                @*               For="@(() => registerRequest.SubTypeOfBusiness)" hidden="true"/> *@
+
+                                <MudField class="" Label="Contact Information" Variant="Variant.Outlined"
+                                          InnerPadding="true">
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <MudTextField Id="ContactTitle" Variant="Variant.Outlined"
+                                                          @bind-Value="registerContactRequest.ContactTitle"
+                                                          Label="Contact Title"
+                                                          For="@(() => registerContactRequest.ContactTitle)"/>
+                                        </div>
+                                        <div class="col-6">
+                                            <MudTextField Id="ContactName" Variant="Variant.Outlined"
+                                                          @bind-Value="registerContactRequest.ContactName"
+                                                          Label="Contact Name"
+                                                          Required="true"
+                                                          For="@(() => registerContactRequest.ContactName)"/>
+                                        </div>
+                                    </div>
+
+
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <MudTextField Id="EmailAddress" Variant="Variant.Outlined"
+                                                          @bind-Value="registerContactRequest.EmailAddress"
+                                                          Label="Email Address"
+                                                          Required="true"
+                                                          For="@(() => registerContactRequest.EmailAddress)"/>
+                                        </div>
+                                        <div class="col-6">
+                                            @* <MudTextField Id="ConfirmEmailAddress" Variant="Variant.Outlined" *@
+                                            @*               Label="Email Address" *@
+                                            @*               Required="true"/> *@
+                                        </div>
+                                    </div>
+                                </MudField>
+                            </EditForm>
+
+                        </MudStep>
+
+
+                        <MudStep Title="Address Info" HasError="_2error" @bind-Completed="_2completed">
+                            <EditForm EditContext="@addressForm">
+                                <DataAnnotationsValidator/>
+                                Enter Your Address Information
+                                <div class="row">
+                                    <MudSelect @bind-Value="registerAddressRequest.TypeOfProperty"
+                                               Variant="Variant.Outlined"
+                                               Label="Type of Property"
+                                               Placeholder="Food Cart"
+                                               For="@(() => registerAddressRequest.TypeOfProperty)">
+
+                                        @foreach (string prop in _typeOfProperties)
+                                        {
+                                            <MudSelectItem Value="prop">@prop</MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                </div>
+
+                                <div class="row">
+
+
+                                    <div class="col-6">
+
+                                        <MudTextField Id="Street" Variant="Variant.Outlined"
+                                                      @bind-Value="registerAddressRequest.Street" Label="Street"
+                                                      For="@(() => registerAddressRequest.Street)"/>
+                                    </div>
+                                    <div class="col-6">
+
+                                        <MudTextField Id="City" Variant="Variant.Outlined"
+                                                      @bind-Value="registerAddressRequest.City"
+                                                      Label="City"
+                                                      For="@(() => registerAddressRequest.City)"/>
+                                    </div>
+                                </div>
+
+
+                                <div class="row">
+                                    <div class="col-6">
+                                        <MudTextField Id="State" Variant="Variant.Outlined"
+                                                      @bind-Value="registerAddressRequest.State"
+                                                      Label="State"
+                                                      For="@(() => registerAddressRequest.State)"/>
+                                    </div>
+                                    <div class="col-6">
+                                        <MudTextField Id="ZipCode" Variant="Variant.Outlined"
+                                                      @bind-Value="registerAddressRequest.ZipCode"
+                                                      Label="ZipCode"
+                                                      For="@(() => registerAddressRequest.ZipCode)"/>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-6">
+                                        <MudTextField Id="MobileNumber" Variant="Variant.Outlined"
+                                                      @bind-Value="registerAddressRequest.MobileNumber"
+                                                      Label="MobileNumber"
+                                                      For="@(() => registerAddressRequest.MobileNumber)"/>
+                                    </div>
+                                    <div class="col-6">
+                                        <MudTextField Id="BusinessPhoneNumber" Variant="Variant.Outlined"
+                                                      @bind-Value="registerAddressRequest.BusinessPhoneNumber"
+                                                      Label="BusinessPhoneNumber"
+                                                      For="@(() => registerAddressRequest.BusinessPhoneNumber)"/>
+                                    </div>
+                                </div>
+
+
+                                <div class="row">
+                                    <div class="col-6">
+                                        <MudTextField Id="BusinessFaxNumber" Variant="Variant.Outlined"
+                                                      @bind-Value="registerAddressRequest.BusinessFaxNumber"
+                                                      Label="BusinessFaxNumber"
+                                                      For="@(() => registerAddressRequest.BusinessFaxNumber)"/>
+                                    </div>
+                                    <div class="col-6">
+                                        <MudTextField Id="Website" Variant="Variant.Outlined"
+                                                      @bind-Value="registerAddressRequest.Website"
+                                                      Label="Website"
+                                                      For="@(() => registerAddressRequest.Website)"/>
+
+                                    </div>
+                                </div>
+                            </EditForm>
+                        </MudStep>
+
+                        <MudStep Title="Comments & Submit">
+                            <EditForm Model="registerSubmitRequest" OnValidSubmit="HandleSubmit">
+                                <DataAnnotationsValidator/>
+                                <MudTextField Id="Comments" Variant="Variant.Outlined"
+                                              @bind-Value="registerSubmitRequest.Comments" Label="Comments"
+                                              For="@(() => registerSubmitRequest.Comments)"/>
+
+                                @* <GoogleRecaptcha *@
+                                @*     @ref="captcha" *@
+                                @*     SuccessCallBack="SuccessCallBack" *@
+                                @*     TimeOutCallBack="TimeOutCallBack" *@
+                                @*     ServerValidationErrorCallBack="ServerSideValidationError" *@
+                                @*     ServerSideValidationHandler="ServerSideValidationHandler" *@
+                                @*     Version="CaptchaConfiguration.Version.V3" *@
+                                @*     Theme="CaptchaConfiguration.Theme.Dark" *@
+                                @*     Language="CaptchaLanguages.EnglishUK" *@
+                                @*     DefaultAction="DefaultTestAction" *@
+                                @*     RenderOnLoad="false" *@
+                                @* > *@
+                                @* </GoogleRecaptcha> *@
+
+                                <MudTextField Id="Question" Variant="Variant.Outlined"
+                                              @bind-Value="registerSubmitRequest.Question" Label="What is seven + 4?"
+                                              For="@(() => registerSubmitRequest.Question)" Required="true"/>
+
+                                @* <div class="form-group"> *@
+                                @*     <label for="actionName">Action</label> *@
+                                @*     <input type="text" id="actionName" @bind-value="Action" class="form-control" /> *@
+                                @*     <small id="actionHelp" class="form-text text-muted">The Captcha V3 action name</small> *@
+                                @* </div> *@
+
+
+
+
+                                <MudButton class="mt-4" ButtonType="ButtonType.Submit" Color="Color.Primary">Submit
+                                </MudButton>
+
+                            </EditForm>
+
+
+                        </MudStep>
+                    </ChildContent>
+                    <ActionContent Context="stepper">
+
+                        @* <MudButton OnClick="@(() => stepper.ResetAsync())">Reset</MudButton> *@
+
+                        @if (!_completed)
+                        {
+                            <MudIconButton OnClick="@(() => stepper.PreviousStepAsync())"
+                                           Icon="@Icons.Material.Filled.ArrowBack" Color="Color.Primary"
+                                           Disabled="@(_index <= 0)"/>
+
+                            <MudSpacer/>
+                            @* @if (stepper.Steps[_index].Skippable == true) *@
+                            @* { *@
+                            @*     <MudIconButton OnClick="@(() => stepper.SkipCurrentStepAsync())" *@
+                            @*                    Icon="@stepper.SkipButtonIcon" Color="Color.Primary"/> *@
+                            @* } *@
+                            @if (_index < 2)
+                            {
+                                <MudIconButton OnClick="@(() => stepper.NextStepAsync())"
+                                               Icon="@Icons.Material.Filled.ArrowForward" Color="Color.Primary"/>
+                            }
+
+
+                        }
+                    </ActionContent>
+
+                </MudStepper>
+
+            </MudPaper>
+
+        </MudCard>
+    </MudCard>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+@code {
+
+//Captcha
+    GoogleRecaptcha captcha;
+    private string errorMessage;
+    private string captchaResponse;
+    private int currentCount = 0;
+    private bool Disabled = false;
+    private string Action = "/Register";
+
+
+    private EditContext contactForm { get; set; }
+    private EditContext addressForm { get; set; }
+    private EditContext submitForm { get; set; }
+
+
+    //Stepper Fields
+    private int _index;
+    private bool _completed = false;
+    private bool? _step1Complete;
+    private string _step2TextInput;
+    private bool _1error = false;
+    private bool _1completed = false;
+    private bool _2error = false;
+    private bool _2completed = false;
+    private bool _3error = false;
+    private bool _3completed = false;
+
+    private string _email;
+    private string _contactName;
+
+    bool success;
+    string[] errors = { };
+    MudTextField<string> pwField1;
+    private MudForm form;
+    AccountRegisterationRequest registerRequest = new AccountRegisterationRequest();
+    AccountRegisterationContactRequest registerContactRequest = new AccountRegisterationContactRequest();
+    AccountRegisterationAddressRequest registerAddressRequest = new AccountRegisterationAddressRequest();
+    AccountRegisterationSubmitRequest registerSubmitRequest = new AccountRegisterationSubmitRequest();
+
+    List<string> _typeOfProperties = new List<string> { "Food Truck", "Catering" };
+    List<string> _typeOfBusiness = new List<string> { "Food Truck", "Catering" };
+    List<string> _preferredLocation = new List<string> { "Maricopa" };
+
+
+    //Captcha
+    void TimeOutCallBack(CaptchaTimeOutEventArgs e)
+    {
+        Disabled = true;
+        Console.WriteLine($"Captcha Time Out with message {e.ErrorMessage}");
+        errorMessage = $"Captcha Timeout: {e.ErrorMessage}";
+    }
+
+
+    void SuccessCallBack(CaptchaSuccessEventArgs e)
+    {
+        Disabled = false;
+        captchaResponse = e.CaptchaResponse;
+        //Make your web call to your backend with your action, then validate the captcha response
+
+        if (captchaResponse != null)
+        {
+            registerRequest = new AccountRegisterationRequest
+            {
+                BusinessName = registerContactRequest.BusinessName,
+                EmailAddress = registerContactRequest.EmailAddress,
+                TypeOfBusiness = registerContactRequest.TypeOfBusiness,
+                SubTypeOfBusiness = registerContactRequest.SubTypeOfBusiness,
+                PreferredLocation = registerContactRequest.PreferredLocation,
+                ContactTitle = registerContactRequest.ContactTitle,
+                ContactName = registerContactRequest.ContactName,
+                TypeOfProperty = registerAddressRequest.TypeOfProperty,
+                Street = registerAddressRequest.Street,
+                City = registerAddressRequest.City,
+                State = registerAddressRequest.State,
+                ZipCode = registerAddressRequest.ZipCode,
+                MobileNumber = registerAddressRequest.MobileNumber,
+                BusinessPhoneNumber = registerAddressRequest.BusinessPhoneNumber,
+                BusinessFaxNumber = registerAddressRequest.BusinessFaxNumber,
+                Website = registerAddressRequest.Website,
+                Comments = registerSubmitRequest.Comments,
+                // CaptchaResponse = captchaResponse
+                Question = registerSubmitRequest.Question
+            };
+
+            AuthService.Register(registerRequest);
+        }
+
+
+        base.StateHasChanged();
+    }
+
+
+    private void ServerSideValidationError(CaptchaServerSideValidationErrorEventArgs e)
+    {
+        errorMessage = $"Captcha server side validation error: {e.ErrorMessage}";
+    }
+
+    /// <summary>
+    /// Captcha Verification Should be done by an internal api which holds the secret key
+    /// </summary>
+    /// <returns></returns>
+    private async Task<ServerSideCaptchaValidationResultModel> ServerSideValidationHandler(ServerSideCaptchaValidationRequestModel requestModel)
+    {
+        using var httpClient = new HttpClient();
+
+        // var apiResult = await httpClient.GetFromJsonAsync<GoogleCaptchaCheckResponseResult>($"https://localhost:7113/VerifyCaptcha?token={requestModel.CaptchaResponse}");
+
+        return new ServerSideCaptchaValidationResultModel(true, "Success");
+
+        // return new ServerSideCaptchaValidationResultModel(apiResult.Success, string.Join("\n",apiResult.ErrorCodes ?? new List<string>(){"No Error"}));
+    }
+
+
+    protected override void OnInitialized()
+    {
+        contactForm = new EditContext(registerContactRequest);
+        addressForm = new EditContext(registerAddressRequest);
+        contactForm = new EditContext(registerSubmitRequest);
+
+        // base.OnInitialized();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        
+        if (user.Identity.IsAuthenticated)
+        {
+            NavigationManager.NavigateTo("/scheduler");
+        }
+    }
+
+    private async Task OnPreviewInteraction(StepperInteractionEventArgs arg)
+    {
+        if (arg.Action == StepAction.Complete)
+        {
+            // occurrs when clicking next
+            await ControlStepCompletion(arg);
+        }
+        else if (arg.Action == StepAction.Activate)
+        {
+            // occurrs when clicking a step header with the mouse
+            await ControlStepNavigation(arg);
+        }
+    }
+
+
+    private async Task ControlStepCompletion(StepperInteractionEventArgs arg)
+    {
+        // var editContext = new EditContext(registerRequest);
+        // var isValid = editContext.Validate();
+        //
+        // if (arg.StepIndex == 0)
+        //     ContactHandleSubmit();
+        //
+        // if (arg.StepIndex == 1)
+        //     AddressHandleSubmit();
+        //
+        // // if (string.IsNullOrWhiteSpace(registerRequest.ContactName))
+        // // {
+        // //     _step1Complete = false;
+        // // }
+        //
+        // else
+        // {
+        //     _step1Complete = true;
+        //     _1error = false;
+        //     _1completed = true;
+        // }
+
+
+        switch (arg.StepIndex)
+        {
+            case 0:
+                if (contactForm.Validate())
+                {
+                    _step1Complete = true;
+                    _1error = false;
+                    _1completed = true;
+                }
+                else
+                {
+                    await DialogService.ShowMessageBox("Error", "Please enter the required fields");
+                    _1error = true;
+                    arg.Cancel = true;
+                }
+
+                break;
+            case 1:
+
+                if (addressForm.Validate())
+                {
+                    _2error = false;
+                    _2completed = true;
+                }
+                else
+                {
+                    await DialogService.ShowMessageBox("Error", "Please enter the required fields");
+                    _2error = true;
+                    arg.Cancel = true;
+                }
+
+                break;
+            case 2:
+            
+                if (submitForm.Validate())
+                {
+                    // _3error = false;
+                    // _3completed = true;
+                    await HandleSubmit();
+                }
+                else
+                {
+                    await DialogService.ShowMessageBox("Error", "Please enter the required fields");
+                    _3error = true;
+                    arg.Cancel = true;
+                }
+            
+                break;
+        }
+    }
+
+    private async Task ControlStepNavigation(StepperInteractionEventArgs arg)
+    {
+        switch (arg.StepIndex)
+        {
+            case 1:
+                if (_step1Complete != true)
+                {
+                    await DialogService.ShowMessageBox("Error", "Finish step 1 first");
+                    arg.Cancel = true;
+                }
+
+                break;
+            case 2:
+                if (_step1Complete != true || (_step2TextInput?.Length ?? 0) == 0)
+                {
+                    await DialogService.ShowMessageBox("Error", "Finish step 1 and 2 first");
+                    arg.Cancel = true;
+                }
+
+                break;
+        }
+    }
+
+
+    private IEnumerable<string> PasswordStrength(string pw)
+    {
+        if (string.IsNullOrWhiteSpace(pw))
+        {
+            yield return "Password is required!";
+            yield break;
+        }
+
+        if (pw.Length < 8)
+            yield return "Password must be at least of length 8";
+        if (!Regex.IsMatch(pw, @"[A-Z]"))
+            yield return "Password must contain at least one capital letter";
+        if (!Regex.IsMatch(pw, @"[a-z]"))
+            yield return "Password must contain at least one lowercase letter";
+        if (!Regex.IsMatch(pw, @"[0-9]"))
+            yield return "Password must contain at least one digit";
+    }
+
+    private string PasswordMatch(string arg)
+    {
+        if (pwField1.Value != arg)
+            return "Passwords don't match";
+        return null;
+    }
+
+    async Task HandleSubmit()
+    {
+        // Disabled = true;
+        // //Calls the captcha on the action execution
+        // await captcha.ExecuteV3WithActionAsync(Action);
+        // currentCount++;
+        
+        registerRequest = new AccountRegisterationRequest
+        {
+            BusinessName = registerContactRequest.BusinessName,
+            EmailAddress = registerContactRequest.EmailAddress,
+            TypeOfBusiness = registerContactRequest.TypeOfBusiness,
+            SubTypeOfBusiness = registerContactRequest.SubTypeOfBusiness,
+            PreferredLocation = registerContactRequest.PreferredLocation,
+            ContactTitle = registerContactRequest.ContactTitle,
+            ContactName = registerContactRequest.ContactName,
+            TypeOfProperty = registerAddressRequest.TypeOfProperty,
+            Street = registerAddressRequest.Street,
+            City = registerAddressRequest.City,
+            State = registerAddressRequest.State,
+            ZipCode = registerAddressRequest.ZipCode,
+            MobileNumber = registerAddressRequest.MobileNumber,
+            BusinessPhoneNumber = registerAddressRequest.BusinessPhoneNumber,
+            BusinessFaxNumber = registerAddressRequest.BusinessFaxNumber,
+            Website = registerAddressRequest.Website,
+            Comments = registerSubmitRequest.Comments,
+            // CaptchaResponse = captchaResponse
+            Question = registerSubmitRequest.Question
+        };
+
+        await AuthService.Register(registerRequest);
+        
+    }
+
+    // async Task ContactHandleSubmit()
+    // {
+    //     if (contactForm.Validate())
+    //     {
+    //         _step1Complete = true;
+    //     }
+    // }
+    //
+    // async Task AddressHandleSubmit()
+    // {
+    //     if (contactForm.Validate())
+    //     {
+    //         _2Complete = true;
+    //     }
+    // }
+
+
+    // protected override async Task OnAfterRenderAsync(bool firstRender)
+    // {
+    //     if (firstRender)
+    //     {
+    //         await JSRuntime.InvokeAsync<int>("googleRecaptcha", DotNetObjectReference.Create(this), "google_recaptcha ", "6LdM99EqAAAAACNyC_vkp_ARlAzxVEbVjyyoS_17");
+    //     }
+    //
+    //     await base.OnAfterRenderAsync(firstRender);
+    // }
+    //
+    // [JSInvokable, EditorBrowsable(EditorBrowsableState.Never)]
+    // public void CallbackOnSuccess(string response)
+    // {
+    //     captchaResponse = response;
+    // }
+    //
+    // [JSInvokable, EditorBrowsable(EditorBrowsableState.Never)]
+    // public void CallbackOnExpired(string response)
+    // {
+    //     //...
+    // }
+    //
+    // private void ShowResponse()
+    // {
+    //     captchaResponse = $"The response for the Google reCAPTCHA widget: {captchaResponse}";
+    // }
+
+}
+
+
+
+
+

@@ -1,0 +1,56 @@
+# Build artifacts
+**/bin/
+**/obj/
+**/out/
+**/publish/
+
+# Version control
+.git/
+.gitignore
+.gitattributes
+
+# IDE files
+.vs/
+.vscode/
+*.user
+*.csproj.user
+*.suo
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+logs/
+
+# Node modules (if any)
+node_modules/
+
+# Docker files
+docker-compose.override.yml
+.dockerignore
+Dockerfile*
+
+# Environment files
+.env
+.env.*
+
+# Documentation
+README.md
+*.md
+docs/
+
+# Test files
+**/*.Tests/
+**/*Test*/
+test/
+tests/
+
+# Temporary files
+tmp/
+temp/

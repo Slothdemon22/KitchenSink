@@ -1,0 +1,102 @@
+@page "/CreateAppointment"
+@using CentralKitchen.Client.Services
+@using CentralKitchen.Shared.Models.Appointments
+@attribute [Authorize]
+@inject IAppointmentService AppointmentService
+
+<h3>CreateAppointment</h3>
+
+<AllAppointments/>
+
+<EditForm Model="createAppointmentRequest" OnValidSubmit="OnValidSubmit">
+    <DataAnnotationsValidator/>
+    <MudGrid>
+        <MudItem xs="12" sm="7">
+            <MudCard>
+                <MudCardContent>
+                    @* <MudDatePicker *@
+                    @*     Label="Booking Date" *@
+                    @*     IsDateDisabledFunc="@((DateTime dt) => !(dt >= System.DateTime.Now.Date && dt <= System.DateTime.Now.Date.AddDays(7)))" *@
+                    @*     @bind-Date="_startDate" *@
+                    @*     DateChanged="@(() => DateSelected(@context.Model.))"/> *@
+
+                    <MudDatePicker
+                        Label="Booking Start Date" HelperText="Only Within 7-days"
+                        IsDateDisabledFunc="@((DateTime dt) => !(dt >= System.DateTime.Now.Date && dt <= System.DateTime.Now.Date.AddDays(7)))"
+                        @bind-Date="_startDate"/>
+
+                    @* <MudDatePicker *@
+                    @*     Label="Booking End Date" HelperText="Only Same Day" *@
+                    @*     IsDateDisabledFunc="@((DateTime dt) => !(dt >= System.DateTime.Now.Date && dt <= System.DateTime.Now.Date.AddDays(7)))" *@
+                    @*     @bind-Date="_endDate"/> *@
+                    
+                    <MudTimePicker Label="Start Time" AmPm="true" @bind-Time="_startTime" OpenTo="OpenTo.Hours" TimeEditMode="TimeEditMode.OnlyHours"/>
+                    <MudTimePicker Label="End Time" AmPm="true" @bind-Time="_endTime" OpenTo="OpenTo.Hours" TimeEditMode="TimeEditMode.OnlyHours"/>
+
+                    
+                    @* <MudTextField Label="Book Start" HelperText="Max. 8 characters" *@
+                    @*               @bind-Value="createAppointmentRequest.BookingStart" For="@(() => createAppointmentRequest.BookingStart)"/> *@
+                    @* <MudTextField Label="Book End" HelperText="Max. 8 characters" *@
+                    @*               @bind-Value="createAppointmentRequest.BookingEnd" For="@(() => createAppointmentRequest.BookingEnd)"/> *@
+                </MudCardContent>
+                <MudCardActions>
+                    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Class="ml-auto">Register</MudButton>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+        
+        
+       
+
+    </MudGrid>
+</EditForm>
+
+
+@code {
+    private TimeSpan? _startTime = new TimeSpan(00, 45, 00);
+    private TimeSpan? _endTime = new TimeSpan(00, 45, 00);
+
+    private DateTime? _startDate = DateTime.Now;
+    private DateTime? _endDate = DateTime.Now;
+    
+    CreateAppointmentRequest createAppointmentRequest = new CreateAppointmentRequest{BookingStart = System.DateTime.Now.Date, BookingEnd = System.DateTime.Now.Date};
+    bool success;
+
+    public class RegisterAccountForm
+    {
+        // [Required]
+        // [StringLength(8, ErrorMessage = "Name length can't be more than 8.")]
+        // public string Username { get; set; }
+        //
+        // [Required]
+        // [EmailAddress]
+        // public string Email { get; set; }
+        //
+        // [Required]
+        // [StringLength(30, ErrorMessage = "Password must be at least 8 characters long.", MinimumLength = 8)]
+        // public string Password { get; set; }
+        //
+        // [Required]
+        // [Compare(nameof(Password))]
+        // public string Password2 { get; set; }
+
+    }
+
+    // public async Task DateSelected(DateTime startDate)
+    // {
+    //     await createAppointmentRequest.BookingEnd = startDate;
+    // }
+
+    private void OnValidSubmit(EditContext context)
+    {
+        // context.Model.BookingEnd = context.Model.BookingEnd;
+
+        createAppointmentRequest.BookingStart = (DateTime)_startDate + (TimeSpan)_startTime;
+        createAppointmentRequest.BookingEnd = (DateTime)_startDate + (TimeSpan)_endTime;
+
+        AppointmentService.CreateAppointment(createAppointmentRequest);
+        
+        success = true;
+        StateHasChanged();
+    }
+}

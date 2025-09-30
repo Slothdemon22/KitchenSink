@@ -1,0 +1,118 @@
+﻿@page "/login"
+@using CentralKitchen.Client.Services
+@using CentralKitchen.Shared.Models.Accounts
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IAuthService AuthService
+@inject IDialogService DialogService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager NavigationManager
+
+<div class="d-flex justify-content-center">
+
+
+    @* <EditForm Model="loginRequest" OnValidSubmit="HandleSubmit"> *@
+    @*     <DataAnnotationsValidator /> *@
+    @* *@
+    @*     <MyInputText Label="Name" Id="name" @bind-Value="loginRequest.Username" *@
+    @*                  ValidationFor="() => loginRequest.Username" /> *@
+    @*     <MyInputText Label="Password" Id="password" @bind-Value="loginRequest.Password" *@
+    @*                  ValidationFor="() => loginRequest.Password" Type="password" /> *@
+    @* *@
+    @*     <button type="submit" class="btn btn-primary mt-4">Login</button> *@
+    @* </EditForm> *@
+    
+
+    @* <MudCard class="col-4" > *@
+    @*     <MudCardHeader> *@
+    @*         <CardHeaderContent> *@
+    @*             <MudText Typo="Typo.h6">Log In</MudText> *@
+    @*         </CardHeaderContent> *@
+    @*     </MudCardHeader> *@
+    @*     <MudCardContent> *@
+    @*         <EditForm Model="loginRequest" OnValidSubmit="HandleSubmit"> *@
+    @*             <DataAnnotationsValidator /> *@
+    @*             <MudTextField Id="name" @bind-Value="loginRequest.Username" Label="Name" Required="true" *@
+    @*                           For="@(() => loginRequest.Username)"/> *@
+    @*             <MudTextField Id="password" @bind-Value="loginRequest.Password" Label="Password" Required="true" *@
+    @*                           For="@(() => loginRequest.Password)"/> *@
+    @*             <MudButton class="mt-4" ButtonType="ButtonType.Submit" Color="Color.Primary">Submit</MudButton> *@
+    @*         </EditForm> *@
+    @*     </MudCardContent> *@
+    @* </MudCard> *@
+
+    <MudCard class="col-4">
+        <MudCard class="card-body p-5 text-center">
+            <div class="row" style="margin-right: auto">
+
+                <MudText Typo="Typo.h6" GutterBottom="true" Color="Color.Primary"> <MudIconButton Href="/" Icon="@Icons.Material.Filled.ArrowBack" Color="Color.Primary"/> Back</MudText>
+            </div>            
+            <MudText Typo="Typo.h3" GutterBottom="true" Color="Color.Primary">Login</MudText>
+            <EditForm Model="loginRequest" OnValidSubmit="HandleSubmit">
+                <DataAnnotationsValidator/>
+                <MudTextField Variant="Variant.Outlined" Id="name" @bind-Value="loginRequest.Username" Label="Name/Email" Required="true"
+                              For="@(() => loginRequest.Username)"/>
+                <MudTextField Variant="Variant.Outlined" Id="password" @bind-Value="loginRequest.Password" Label="Password" Required="true"
+                              For="@(() => loginRequest.Password)"/>
+                <div class="form-check d-flex justify-content-start mb-4">
+                    <a href="/forgotpassword">Forgot Password?</a>
+                </div>
+                <MudButton class="btn btn-primary btn-lg btn-block" ButtonType="ButtonType.Submit"
+                           Color="Color.Primary">
+                    Submit
+                </MudButton>
+
+            </EditForm>
+
+            <hr class="my-4">
+            <a href="/register">Register Now</a>
+        </MudCard>
+    </MudCard>
+
+    
+    
+    
+    @* <MudButton @onclick="LoginAsync" Variant="Variant.Filled" Color="Color.Error">Login Popup</MudButton> *@
+
+</div>
+
+
+@code {
+    private MudForm form;
+    LoginRequest loginRequest = new LoginRequest();
+
+
+    protected override async Task OnInitializedAsync()
+    {
+                
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        
+        if (user.Identity.IsAuthenticated)
+        {
+            NavigationManager.NavigateTo("/scheduler");
+        }
+
+    }
+
+    async Task HandleSubmit()
+    {
+        await AuthService.Login(loginRequest);
+    }
+    
+    private Task LoginAsync()
+    {
+        var parameters = new DialogParameters<LoginModal>
+        {
+            { x => x.ContentText, "Do you really want to delete these records? This process cannot be undone." },
+            { x => x.ButtonText, "Delete" },
+            { x => x.Color, Color.Error }
+        };
+
+        var options = new DialogOptions() { CloseButton = true, MaxWidth = MaxWidth.ExtraSmall };
+
+        return DialogService.ShowAsync<LoginModal>("Login", parameters, options);
+    }
+
+}
+

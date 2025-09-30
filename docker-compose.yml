@@ -1,0 +1,68 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16
+    container_name: centralkitchen-db
+    environment:
+      POSTGRES_DB: CentralKitchenDB
+      POSTGRES_USER: centralkitchen_user
+      POSTGRES_PASSWORD: centralkitchen_password
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U centralkitchen_user -d CentralKitchenDB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  seq:
+    image: datalust/seq:2024.3
+    container_name: centralkitchen-seq
+    environment:
+      - ACCEPT_EULA=Y
+    ports:
+      - "5341:80"
+    volumes:
+      - seqdata:/data
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: centralkitchen-api
+    depends_on:
+      db:
+        condition: service_healthy
+      seq:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=CentralKitchenDB;Username=centralkitchen_user;Password=centralkitchen_password;
+      LoggerSeq: http://seq:80/
+      JwtSecurityKey: TestingKeyshouldbeatleast128bytes
+      JwtIssuer: https://localhost
+      JwtAudience: https://localhost
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
+
+volumes:
+  dbdata:
+  seqdata:

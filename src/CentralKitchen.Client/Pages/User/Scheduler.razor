@@ -1,0 +1,507 @@
+@page "/Scheduler"
+@using CentralKitchen.Client.Models
+@using CentralKitchen.Client.Services
+@using CentralKitchen.Shared.Entity
+@using CentralKitchen.Shared.Models.Appointments
+@attribute [Authorize]
+@inject IAppointmentService AppointmentService
+@inject ICalendarService CalendarService
+@inject IJSRuntime JSRuntime
+@implements IDisposable
+
+<style>
+    .calendar-container {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    
+    .calendar-header {
+        background-color: #f5f5f5;
+        padding: 15px;
+        border-bottom: 1px solid #ddd;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .calendar-grid {
+        display: grid;
+        grid-template-columns: 80px repeat(4, 1fr);
+        min-height: 600px;
+    }
+    
+    .time-column {
+        background-color: #f9f9f9;
+        border-right: 1px solid #ddd;
+    }
+    
+    .day-column {
+        border-right: 1px solid #ddd;
+        position: relative;
+    }
+    
+    .day-header {
+        background-color: #e9ecef;
+        padding: 10px;
+        text-align: center;
+        font-weight: bold;
+        border-bottom: 1px solid #ddd;
+    }
+    
+    .time-slot {
+        height: 40px;
+        border-bottom: 1px solid #eee;
+        display: flex;
+        align-items: center;
+        padding-left: 10px;
+        font-size: 12px;
+        color: #666;
+    }
+    
+    .day-slot {
+        height: 40px;
+        border-bottom: 1px solid #eee;
+        position: relative;
+        cursor: pointer;
+    }
+    
+    .day-slot:hover {
+        background-color: #f0f8ff;
+    }
+    
+    .appointment-item {
+        background-color: #FFC107;
+        color: #000;
+        border: 1px solid #FF8F00;
+        border-radius: 4px;
+        padding: 2px 6px;
+        margin: 0;
+        font-size: 11px;
+        font-weight: 500;
+        cursor: pointer;
+        position: absolute;
+        left: 0;
+        right: 0;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+        box-sizing: border-box;
+    }
+    
+    .appointment-item.multi-slot {
+        border-radius: 0;
+    }
+    
+    .appointment-item.multi-slot.first-slot {
+        border-top-left-radius: 4px;
+        border-top-right-radius: 4px;
+    }
+    
+    .appointment-item.multi-slot.last-slot {
+        border-bottom-left-radius: 4px;
+        border-bottom-right-radius: 4px;
+    }
+    
+    .appointment-item:hover {
+        background-color: #FFB300;
+    }
+    
+    .day-slot.has-appointment {
+        cursor: pointer;
+    }
+    
+    .day-slot.has-appointment:hover {
+        background-color: transparent;
+    }
+    
+    .working-hours {
+        background-color: #fff;
+    }
+    
+    .non-working-hours {
+        background-color: #f8f9fa;
+        opacity: 0.5;
+    }
+</style>
+
+
+<MudCard class="pl-10 pr-10" Style="min-height:700px">
+    <MudCardHeader>
+        <h3>Calendar</h3>
+    </MudCardHeader>
+    <MudCardContent>
+
+        <div class="calendar-container">
+            <div class="calendar-header">
+                <div>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="mx-1" @onclick="PreviousWeek">
+                        <MudIcon Icon="@Icons.Material.Filled.ChevronLeft"></MudIcon>
+                        Previous Week
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="mx-1" @onclick="NextWeek">
+                        Next Week
+                        <MudIcon Icon="@Icons.Material.Filled.ChevronRight"></MudIcon>
+                    </MudButton>
+                </div>
+                <div>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mx-1" @onclick="CreateAsync">Book Slot</MudButton>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="mx-1" @onclick="Refresh">
+                        <MudIcon Icon="@Icons.Material.Filled.Refresh"></MudIcon>
+                    </MudButton>
+                </div>
+            </div>
+            
+            <div class="calendar-grid">
+                <!-- Time column -->
+                <div class="time-column">
+                    <div class="day-header">Time</div>
+                    @foreach (var hour in GetWorkingHours())
+                    {
+                        <div class="time-slot">@hour.ToString("h:mm tt")</div>
+                    }
+                </div>
+                
+                <!-- Day columns -->
+                @foreach (var day in GetWeekDays())
+                {
+                    <div class="day-column">
+                        <div class="day-header">@day.ToString("ddd, MMM dd")</div>
+                        @foreach (var hour in GetWorkingHours())
+                        {
+                            var slotDateTime = day.Date.Add(hour.ToTimeSpan());
+                            var appointmentInfo = GetAppointmentInfoForSlot(slotDateTime);
+                            
+                            <div class="day-slot @(IsWorkingHour(hour) ? "working-hours" : "non-working-hours") @(appointmentInfo.HasAppointment ? "has-appointment" : "")" 
+                                 @onclick="() => OnSlotClick(slotDateTime, appointmentInfo.Appointment)">
+                                @if (appointmentInfo.HasAppointment && appointmentInfo.IsFirstSlot)
+                                {
+                                    <div class="appointment-item @(appointmentInfo.IsMultiSlot ? "multi-slot first-slot" : "")" 
+                                         style="height: @(appointmentInfo.TotalHeight)px;">
+                                        @appointmentInfo.Appointment.Text
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+    </MudCardContent>
+</MudCard>
+
+
+
+
+@code {
+    private readonly TimeOnly _startTime = new TimeOnly(6, 0);
+    private readonly TimeOnly _endTime = new TimeOnly(21, 0);
+    private DateTime _currentDate = DateTime.Now;
+    [Inject] private IDialogService DialogService { get; set; } = null!;
+    private List<MyCalendarItem> _events = new List<MyCalendarItem>();
+
+    public class AppointmentSlotInfo
+    {
+        public MyCalendarItem? Appointment { get; set; }
+        public bool HasAppointment { get; set; }
+        public bool IsFirstSlot { get; set; }
+        public bool IsMultiSlot { get; set; }
+        public int TotalHeight { get; set; }
+    }
+
+    // private string GetColor(Color color) => $"var(--mud-palette-{color.Color.Primary})";
+
+
+    // private List<CalendarItem> _events = new()
+    // {
+    //     new CalendarItem
+    //     {
+    //         Start = DateTime.Today.AddHours(10),
+    //         End = DateTime.Today.AddHours(11),
+    //         Text = "Event today"
+    //     },
+    //
+    //     new CalendarItem
+    //     {
+    //         Start = DateTime.Today.AddDays(1).AddHours(11),
+    //         End = DateTime.Today.AddDays(1).AddHours(12.5),
+    //         Text = "Event tomorrow"
+    //     }
+    // };
+
+    protected List<Appointment> Appointments = new List<Appointment>();
+
+
+
+
+    protected override void OnInitialized()
+    {
+        // Always start with Monday and show Monday-Thursday
+        
+        // Adjust current date to show the Monday-Thursday week that contains today
+        var today = DateTime.Now;
+        var daysUntilMonday = ((int)DayOfWeek.Monday - (int)today.DayOfWeek + 7) % 7;
+        if (daysUntilMonday == 0) daysUntilMonday = 7; // If today is Monday, show this week
+        
+        // If today is Friday, Saturday, or Sunday, show next week's Monday-Thursday
+        if (today.DayOfWeek == DayOfWeek.Friday || today.DayOfWeek == DayOfWeek.Saturday || today.DayOfWeek == DayOfWeek.Sunday)
+        {
+            daysUntilMonday = ((int)DayOfWeek.Monday - (int)today.DayOfWeek + 7) % 7;
+            _currentDate = today.AddDays(daysUntilMonday);
+        }
+        else
+        {
+            // Show current week's Monday-Thursday
+            _currentDate = today.AddDays(-((int)today.DayOfWeek - (int)DayOfWeek.Monday));
+        }
+    }
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        CalendarService.OnChange += StateHasChanged;
+        AppointmentService.OnChange += StateHasChanged;
+
+        try
+        {
+            await AppointmentService.GetAllFutureAppointments();
+            Appointments = AppointmentService.Appointments ?? new List<Appointment>();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"Error loading appointments in OnInitializedAsync: {e.Message}");
+            Appointments = new List<Appointment>();
+        }
+
+        try
+        {
+            await CalendarService.GetAllFurtherAppointments();
+            _events = CalendarService.CalendarItems ?? new List<MyCalendarItem>();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"Error loading calendar items in OnInitializedAsync: {e.Message}");
+            _events = new List<MyCalendarItem>();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // await Refresh();
+    }
+
+    public async Task Refresh()
+    {
+        try
+        {
+            Console.WriteLine("Scheduler Refresh: Starting refresh...");
+            await AppointmentService.GetAllFutureAppointments();
+            Appointments = AppointmentService.Appointments ?? new List<Appointment>();
+            Console.WriteLine($"Scheduler Refresh: Loaded {Appointments.Count} appointments");
+
+            await CalendarService.GetAllFurtherAppointments();
+            _events = CalendarService.CalendarItems ?? new List<MyCalendarItem>();
+            Console.WriteLine($"Scheduler Refresh: Calendar has {_events.Count} events");
+            
+            StateHasChanged();
+            Console.WriteLine("Scheduler Refresh: StateHasChanged called");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error in Refresh: {ex.Message}");
+            Appointments = new List<Appointment>();
+            _events = new List<MyCalendarItem>();
+            StateHasChanged();
+        }
+    }
+
+
+    private Task MyButtonClick()
+    {
+        return DialogService.ShowMessageBox("Book Kitchen", "Click");
+    }
+
+    private Task CellClicked(DateTime dateTime)
+    {
+        return DialogService.ShowAsync<CreateAppointmentModal>();
+    }
+
+    private async Task OnItemClicked(CalendarItem item)
+    {
+        if (item is MyCalendarItem myCalendarItem)
+        {
+            await ItemClicked(myCalendarItem);
+        }
+    }
+
+    private async Task ItemClicked(MyCalendarItem item)
+    {
+        // return DialogService.ShowMessageBox("Booked Slot", item.Text);
+        var appointment = Appointments.FirstOrDefault(a => a.ID == item.AppointmentId);
+        if (appointment != null)
+        {
+            var parameters = new DialogParameters
+            {
+                { "Appointment", appointment }
+            };
+            var options = new DialogOptions() { CloseButton = true, MaxWidth = MaxWidth.ExtraSmall };
+
+            // Show the dialog
+            var viewModal = await DialogService.ShowAsync<ViewAppointmentModal>("View Slot", parameters, options);
+            Console.WriteLine("user has opened view modal");
+
+
+            // wait for user to finish interacting with the dialog
+            var viewApptResult = await viewModal.Result;
+            Console.WriteLine("user is done with view modal");
+
+            if ((string)viewApptResult!.Data! == "delete")
+            {
+                // reload the data on the screen
+                await Refresh();
+                Console.WriteLine("calendar is refreshed");
+            }
+
+            if ((string)viewApptResult!.Data! == "ok")
+            {
+                // reload the data on the screen
+                await Refresh();
+                Console.WriteLine("User viewed the booking");
+            }
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        try
+        {
+            var options = new DialogOptions() { CloseButton = true, MaxWidth = MaxWidth.ExtraSmall };
+            var viewModal = await DialogService.ShowAsync<CreateAppointmentModal>("Book Slot", options);
+            var viewApptResult = await viewModal.Result;
+
+            if (viewApptResult != null && !viewApptResult.Canceled && viewApptResult.Data != null)
+            {
+                if ((string)viewApptResult.Data == "booked")
+                {
+                    Console.WriteLine("CreateAsync: Appointment was booked, refreshing calendar...");
+                    // reload the data on the screen
+                    await Refresh();
+                    Console.WriteLine("CreateAsync: Slot is booked and calendar refreshed");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error in CreateAsync: {ex.Message}");
+        }
+    }
+
+    private void PreviousWeek()
+    {
+        _currentDate = _currentDate.AddDays(-7);
+        StateHasChanged();
+    }
+
+    private void NextWeek()
+    {
+        _currentDate = _currentDate.AddDays(7);
+        StateHasChanged();
+    }
+
+    private List<DateTime> GetWeekDays()
+    {
+        var monday = _currentDate.AddDays(-((int)_currentDate.DayOfWeek - (int)DayOfWeek.Monday));
+        return new List<DateTime>
+        {
+            monday,
+            monday.AddDays(1),
+            monday.AddDays(2),
+            monday.AddDays(3)
+        };
+    }
+
+    private List<TimeOnly> GetWorkingHours()
+    {
+        var hours = new List<TimeOnly>();
+        for (int hour = 6; hour < 21; hour++)
+        {
+            hours.Add(new TimeOnly(hour, 0));   // 6:00, 7:00, 8:00, etc. - Full hours only
+        }
+        return hours;
+    }
+
+    private bool IsWorkingHour(TimeOnly hour)
+    {
+        return hour >= _startTime && hour < _endTime;
+    }
+
+    private AppointmentSlotInfo GetAppointmentInfoForSlot(DateTime slotDateTime)
+    {
+        var slotHour = slotDateTime.Hour;
+        var slotDate = slotDateTime.Date;
+        
+        var appointment = _events.FirstOrDefault(e => 
+            e.Start.Date == slotDate && 
+            slotHour >= e.Start.Hour && 
+            slotHour <= (e.End?.Hour ?? e.Start.Hour));
+
+        if (appointment == null)
+        {
+            return new AppointmentSlotInfo
+            {
+                HasAppointment = false,
+                IsFirstSlot = false,
+                IsMultiSlot = false,
+                TotalHeight = 40
+            };
+        }
+
+        // Calculate if this is the first slot of the appointment
+        var isFirstSlot = appointment.Start.Hour == slotHour;
+        
+        // Calculate total number of slots (inclusive of start and end hours)
+        var endTime = appointment.End ?? appointment.Start.AddHours(1); // Default to 1 hour if End is null
+        var startHour = appointment.Start.Hour;
+        var endHour = endTime.Hour;
+        var totalSlots = endHour - startHour + 1; // +1 to include both start and end hours
+        var isMultiSlot = totalSlots > 1;
+        
+        // Calculate total height (40px per slot)
+        var totalHeight = totalSlots * 40;
+
+
+        return new AppointmentSlotInfo
+        {
+            Appointment = appointment,
+            HasAppointment = true,
+            IsFirstSlot = isFirstSlot,
+            IsMultiSlot = isMultiSlot,
+            TotalHeight = totalHeight
+        };
+    }
+
+    private async Task OnSlotClick(DateTime slotDateTime, MyCalendarItem? appointment)
+    {
+        if (appointment != null)
+        {
+            // If there's an appointment, show the view modal
+            await OnItemClicked(appointment);
+        }
+        else
+        {
+            // If no appointment, show the book slot modal
+            await CellClicked(slotDateTime);
+        }
+    }
+
+    public void Dispose()
+    {
+        CalendarService.OnChange -= StateHasChanged;
+        AppointmentService.OnChange -= StateHasChanged;
+    }
+
+
+}

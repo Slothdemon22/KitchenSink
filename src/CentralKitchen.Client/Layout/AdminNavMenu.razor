@@ -1,0 +1,20 @@
+@using Microsoft.AspNetCore.Components.Authorization
+
+<MudNavMenu>
+    @* <MudNavLink Href="/DashboardAdmin" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Admin Dashboard</MudNavLink> *@
+    <MudNavLink Href="scheduler" Icon="@Icons.Material.Filled.CalendarMonth" Match="NavLinkMatch.Prefix">Schedule</MudNavLink>
+    <MudNavGroup Title="Appointments" Icon="@Icons.Material.Filled.EditCalendar" Expanded="true">
+        <MudNavLink Href="/AllAppointmentsAdmin" Match="NavLinkMatch.Prefix">All Appointments</MudNavLink>
+        <MudNavLink Href="/FutureAppointments" Match="NavLinkMatch.Prefix">Future Appointments</MudNavLink>
+        @* <MudNavLink Href="/UpdateAppointments" Match="NavLinkMatch.Prefix">Update Appointments</MudNavLink> *@
+    </MudNavGroup>
+    <MudNavGroup Href="/allusers" Icon="@Icons.Material.Filled.PeopleAlt" Title="Users" Expanded="true">
+        <MudNavLink Href="/allusers" Match="NavLinkMatch.Prefix">All Users</MudNavLink>
+        <MudNavLink Href="/pendingusers" Match="NavLinkMatch.Prefix">Pending Approval</MudNavLink>
+        <MudNavLink Href="/AwaitingConfirmation" Match="NavLinkMatch.Prefix">Awaiting Confirmation</MudNavLink>
+        <MudNavLink Href="/frozenusers" Match="NavLinkMatch.Prefix">Frozen Users</MudNavLink>
+    </MudNavGroup>
+    <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Settings">Settings</MudNavLink>
+
+</MudNavMenu>
+

@@ -1,0 +1,63 @@
+@using CentralKitchen.Client.Services
+@using CentralKitchen.Shared.Models.Accounts
+@inject IAuthService AuthService
+
+<MudDialog class="card shadow-2-strong" style="border-radius: 1rem;">
+
+    <DialogContent>
+
+        <MudCard class="card-body p-5 text-center">
+            <h3 class="mb-5">Sign in</h3>
+            <EditForm Model="loginRequest" OnValidSubmit="HandleSubmit">
+                <DataAnnotationsValidator/>
+
+
+
+                <MudTextField Variant="Variant.Outlined" Id="name" @bind-Value="loginRequest.Username" Label="Name" Required="true"
+                              For="@(() => loginRequest.Username)"/>
+                <MudTextField Variant="Variant.Outlined" Id="password" @bind-Value="loginRequest.Password" Label="Password" Required="true"
+                              For="@(() => loginRequest.Password)"/>
+
+                
+                <div class="form-check d-flex justify-content-start mb-4">
+                    <a href="/forgotpassword">Forgot Password?</a>
+                </div>
+                <MudButton class="btn btn-primary btn-lg btn-block" ButtonType="ButtonType.Submit"
+                           Color="Color.Primary">
+                    Submit
+                </MudButton>
+
+            </EditForm>
+
+            <hr class="my-4">
+            <a href="/register">Register Now</a>
+        </MudCard>
+
+
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; }
+
+    [Parameter] public string ContentText { get; set; }
+
+    [Parameter] public string ButtonText { get; set; }
+
+    [Parameter] public Color Color { get; set; }
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok(true));
+
+    private void Cancel() => MudDialog.Cancel();
+
+
+    private MudForm form;
+    LoginRequest loginRequest = new LoginRequest();
+
+    async Task HandleSubmit()
+    {
+        await AuthService.Login(loginRequest);
+    }
+
+
+}

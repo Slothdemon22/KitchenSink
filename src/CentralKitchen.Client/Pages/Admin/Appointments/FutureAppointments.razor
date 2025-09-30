@@ -1,0 +1,60 @@
+@page "/FutureAppointments"
+@using CentralKitchen.Client.Services
+@using CentralKitchen.Shared.Entity
+@attribute [Authorize(Roles = "Admin")]
+@inject IAppointmentService AppointmentService
+@implements IDisposable
+
+<MudCard class="pl-10 pr-10" Style="min-height:700px">
+    <MudCardHeader>
+        <h3>Future Appointments</h3>
+    </MudCardHeader>
+    <MudCardContent>
+        <MudCard>
+            <MudCardContent>
+                <MudTable Items="Appointments" Hover="true" SortLabel="Sort By" Elevation="0" AllowUnsorted="false">
+                    <HeaderContent>
+                        <MudTh>User Name</MudTh>
+                        <MudTh>Booked On</MudTh>
+                        <MudTh>Booking Start</MudTh>
+                        <MudTh>Booking End</MudTh>
+                        <MudTh>Action</MudTh>
+
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Date">@context.User.UserName</MudTd>
+                        <MudTd DataLabel="Temp. (C)">@context.BookedOn</MudTd>
+                        <MudTd DataLabel="Temp. (F)">@context.BookingStart</MudTd>
+                        <MudTd DataLabel="Temp. (F)">@context.BookingEnd</MudTd>
+
+                        <MudTd DataLabel="Temp. (F)">
+                            <MudButton type="button">View Details</MudButton>
+                        </MudTd>
+                    </RowTemplate>
+                    <PagerContent>
+                        <MudTablePager PageSizeOptions="new int[]{50, 100}" />
+                    </PagerContent>
+                </MudTable>
+            </MudCardContent>
+        </MudCard>
+    </MudCardContent>
+</MudCard>
+
+
+@code {
+    private List<Appointment> Appointments = new List<Appointment>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AppointmentService.GetAllAppointments();
+        AppointmentService.OnChange += StateHasChanged;
+        Appointments = AppointmentService.Appointments.ToList();
+    }
+
+
+    public void Dispose()
+    {
+        AppointmentService.OnChange -= StateHasChanged;
+    }
+    
+}

@@ -1,0 +1,8 @@
+<MudNavMenu>
+    @* <MudNavLink Href="/Dashboard" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Dashboard</MudNavLink> *@
+    <MudNavLink Href="scheduler" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Add">Schedule</MudNavLink>
+    <MudNavGroup Href="/allappointments" Title="Appointments" Expanded="true">
+        <MudNavLink Href="/allappointments" Match="NavLinkMatch.Prefix">All Appointments</MudNavLink>
+        <MudNavLink Href="/myappointments" Match="NavLinkMatch.Prefix">My Appointments</MudNavLink>
+    </MudNavGroup>
+</MudNavMenu>

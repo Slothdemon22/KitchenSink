@@ -1,0 +1,159 @@
+@page "/UserDetails"
+@page "/UserDetails/{Id}"
+@inject IAccountService AccountService
+
+@using CentralKitchen.Client.Services
+@using CentralKitchen.Shared.Models.Accounts
+
+<MudCard class="pl-10 pr-10" Style="min-height:700px">
+    <MudCardHeader>
+        <h3><a href="/allusers">All Users</a> &gt; User Detail</h3>
+
+        
+        
+    </MudCardHeader>
+    <MudCardContent>
+        <MudCard>
+            <MudCardContent>
+
+                <div class="row">
+                    <div class="col-6">
+                        <div class="row mb-3">
+                            <div class="col-6 align-content-center">
+                                <MudText Color="Color.Primary">Contact Name</MudText>
+                            </div>
+                            <div class="col-6">
+                                <MudTextField @bind-Value="User.ContactName" ReadOnly="true" Variant="Variant.Outlined" />
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-6 align-content-center">
+                                <MudText Color="Color.Primary">Email</MudText>
+                            </div>
+                            <div class="col-6">
+                                <MudTextField @bind-Value="User.EmailAddress" ReadOnly="true" Variant="Variant.Outlined" />
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-6 align-content-center">
+                                <MudText Color="Color.Primary">Type Of Property</MudText>
+                            </div>
+                            <div class="col-6">
+                                <MudTextField @bind-Value="User.TypeOfProperty" ReadOnly="true" Variant="Variant.Outlined" />
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6 align-content-center">
+                                <MudText Color="Color.Primary">Street</MudText>
+                            </div>
+                            <div class="col-6">
+                                <MudTextField @bind-Value="User.Street" ReadOnly="true" Variant="Variant.Outlined" />
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6 align-content-center">
+                                <MudText Color="Color.Primary">City</MudText>
+                            </div>
+                            <div class="col-6">
+                                <MudTextField @bind-Value="User.City" ReadOnly="true" Variant="Variant.Outlined" />
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6 align-content-center">
+                                <MudText Color="Color.Primary">State</MudText>
+                            </div>
+                            <div class="col-6">
+                                <MudTextField @bind-Value="User.State" ReadOnly="true" Variant="Variant.Outlined" />
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6 align-content-center">
+                                <MudText Color="Color.Primary">ZipCode</MudText>
+                            </div>
+                            <div class="col-6">
+                                <MudTextField @bind-Value="User.ZipCode" ReadOnly="true" Variant="Variant.Outlined" />
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6 align-content-center">
+                                <MudText Color="Color.Primary">Mobile Number</MudText>
+                            </div>
+                            <div class="col-6">
+                                <MudTextField @bind-Value="User.MobileNumber" ReadOnly="true" Variant="Variant.Outlined" />
+                            </div>
+                        </div>
+
+                    </div>
+                    <div class="col-6">
+                        <div class="row mb-3">
+                            <div class="col-6 align-content-center">
+                                <MudText Color="Color.Primary">Business Name</MudText>
+                            </div>
+                            <div class="col-6">
+                                <MudTextField @bind-Value="User.BusinessName" ReadOnly="true" Variant="Variant.Outlined" />
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6 align-content-center">
+                                <MudText Color="Color.Primary">Type Of Business</MudText>
+                            </div>
+                            <div class="col-6">
+                                <MudTextField @bind-Value="User.TypeOfBusiness" ReadOnly="true" Variant="Variant.Outlined" />
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6 align-content-center">
+                                <MudText Color="Color.Primary">Preferred Location</MudText>
+                            </div>
+                            <div class="col-6">
+                                <MudTextField @bind-Value="User.PreferredLocation" ReadOnly="true" Variant="Variant.Outlined" />
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6 align-content-center">
+                                <MudText Color="Color.Primary">Business Phone Number</MudText>
+                            </div>
+                            <div class="col-6">
+                                <MudTextField @bind-Value="User.BusinessPhoneNumber" ReadOnly="true" Variant="Variant.Outlined" />
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6 align-content-center">
+                                <MudText Color="Color.Primary">Website</MudText>
+                            </div>
+                            <div class="col-6">
+                                <MudTextField @bind-Value="User.Website" ReadOnly="true" Variant="Variant.Outlined" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+
+
+
+
+
+                
+                
+            </MudCardContent>
+        </MudCard>
+    </MudCardContent>
+</MudCard>
+
+
+@code {
+    [Parameter] 
+    public string Id { get; set; }
+    
+    private UserDetailReponse User = new UserDetailReponse();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AccountService.GetUserDetails(Id);
+        User = AccountService.UserDetails;
+        
+    }
+
+}

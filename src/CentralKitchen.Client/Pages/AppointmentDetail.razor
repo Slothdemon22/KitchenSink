@@ -1,0 +1,34 @@
+@page "/AppointmentDetail"
+@using CentralKitchen.Shared.Entity
+
+<MudCard class="pl-10 pr-10" Style="min-height:700px">
+    <MudCardHeader>
+        <h3>AppointmentDetail</h3>
+
+    </MudCardHeader>
+    <MudCardContent>
+        <MudCard>
+            <MudCardContent>
+                @if (_appointment != null)
+                {
+                    <div class="row">
+                        <div class="col-6">
+                            <MudText>@_appointment.User.UserName</MudText>
+                        </div>
+                        <div class="col-6">
+                            <MudText>@_appointment.BookingStart</MudText>
+                        </div>
+                    </div>
+                }
+
+            </MudCardContent>
+        </MudCard>
+    </MudCardContent>
+</MudCard>
+
+
+
+@code {
+    [Parameter] public Appointment _appointment { get; set; }
+
+}

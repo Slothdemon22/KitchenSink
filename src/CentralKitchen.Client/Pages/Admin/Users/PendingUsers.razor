@@ -1,0 +1,81 @@
+@page "/PendingUsers"
+@attribute [Authorize(Roles = "Admin")]
+
+@using CentralKitchen.Client.Services
+@using CentralKitchen.Shared.Entity
+@inject IAccountService AccountService
+@inject NavigationManager NavigationManager
+@implements IDisposable
+
+<MudCard class="pl-10 pr-10" Style="min-height:700px">
+    <MudCardHeader>
+        <h3>Pending Users</h3>
+
+    </MudCardHeader>
+    <MudCardContent>
+        <MudCard>
+            <MudCardContent>
+                <MudTable Items="Users" Hover="true" SortLabel="Sort By" Elevation="0" AllowUnsorted="false">
+                    <HeaderContent>
+                        <MudTh>Business Name</MudTh>
+                        <MudTh>User Name</MudTh>
+                        <MudTh>Email</MudTh>
+                        <MudTh>Action</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Date">ss</MudTd>
+                        <MudTd DataLabel="Date">@context.UserName</MudTd>
+                        <MudTd DataLabel="Temp. (C)">@context.Email</MudTd>
+                        <MudTd DataLabel="Temp. (F)">
+                            @* <MudButton type="button" onclick="@(() => ViewDetails(context.Id))">View Details</MudButton> *@
+                            <MudChip T="string" onclick="@(() => ViewDetails(context.Id))" Variant="Variant.Text" Color="Color.Info">View Details</MudChip>
+
+                            @* <MudButton type="button" OnClick="@(() => ApproveUser(context.Id))" >Approve</MudButton> *@
+                            <MudChip T="string" OnClick="@(() => ApproveUser(context.Id))" Variant="Variant.Text" Color="Color.Success">Approve</MudChip>
+                            <MudChip T="string" Variant="Variant.Text" Color="Color.Error">Reject</MudChip>
+
+                            @* <MudButton type="button">Reject</MudButton> *@
+                        </MudTd>
+                    </RowTemplate>
+                    <PagerContent>
+                        <MudTablePager PageSizeOptions="new int[]{50, 100}" />
+                    </PagerContent>
+                </MudTable>
+            </MudCardContent>
+        </MudCard>
+    </MudCardContent>
+</MudCard>
+
+
+@code {
+    private List<User> Users = new List<User>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AccountService.GetUsers();
+        AccountService.OnChange += StateHasChanged;
+        Users = AccountService.Users.Where(u => u.Approved == false).ToList();
+    }
+
+    private async Task ApproveUser(string userId)
+    {
+        await AccountService.ApproveUser(userId);
+        await AccountService.GetUsers();
+        
+        Users = AccountService.Users.Where(u => u.Approved == false).ToList();
+        StateHasChanged();
+    }
+
+
+    public void Dispose()
+    {
+        AccountService.OnChange -= StateHasChanged;
+    }
+    
+    private async Task ViewDetails(string userId)
+    {
+        NavigationManager.NavigateTo($"userdetails/{userId}");
+    }
+
+    
+}

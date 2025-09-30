@@ -1,0 +1,35 @@
+using System.Security.Claims;
+using CentralKitchen.Shared.Entity;
+using Microsoft.AspNetCore.Identity;
+
+namespace CentralKitchen.API.Services;
+
+public class UserContextService : IUserContextService
+{
+    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly UserManager<User> _userManager;
+
+    public UserContextService(IHttpContextAccessor httpContextAccessor, UserManager<User> userManager)
+    {
+        _httpContextAccessor = httpContextAccessor;
+        _userManager = userManager;
+    }
+
+    public string? GetUserId()
+    {
+        return _httpContextAccessor.HttpContext.User?
+            .FindFirstValue(ClaimTypes.NameIdentifier);
+    }
+
+    public async Task<User?> GetUserAsync()
+    {
+        var httpContextUser = _httpContextAccessor.HttpContext?.User;
+        if (httpContextUser == null)
+        {
+            return null;
+        }
+        
+        return await _userManager.GetUserAsync(httpContextUser);
+
+    }
+}

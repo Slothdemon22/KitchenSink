@@ -1,0 +1,49 @@
+<h3>ReCaptcha</h3>
+
+<div id="recaptchaDiv">
+    
+</div>
+
+@code {
+    [Inject]
+    protected IJSRuntime JsRuntime { get; set; }
+    
+    [Parameter]
+    public string SiteKey { get; set; }
+    
+    [Parameter]
+    public EventCallback<string> OnSuccess { get; set; }
+    
+    [Parameter]
+    public EventCallback<string> OnExpired { get; set; }
+
+    private DotNetObjectReference<ReCaptcha>? _dotNetObjectReference;
+    
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _dotNetObjectReference = DotNetObjectReference.Create(this);
+            await JsRuntime.InvokeVoidAsync("Init", _dotNetObjectReference, "recaptchaDiv", SiteKey);
+        }
+    }
+
+    [JSInvokable]
+    public void RecaptchaSuccess(string response)
+    {
+        if (OnSuccess.HasDelegate)
+        {
+            OnSuccess.InvokeAsync(response);
+        }
+    }
+
+    [JSInvokable]
+    public void RecapchaExpired()
+    {
+        if (OnExpired.HasDelegate)
+        {
+            OnExpired.InvokeAsync();
+        }
+    }
+
+}

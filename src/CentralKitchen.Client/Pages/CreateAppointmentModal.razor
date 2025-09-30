@@ -1,0 +1,298 @@
+@using System.Data
+@using CentralKitchen.Client.Services
+@using CentralKitchen.Shared.Entity
+@using CentralKitchen.Shared.Models.Accounts
+@using CentralKitchen.Shared.Models.Appointments
+@inject IAppointmentService AppointmentService
+@inject NavigationManager NavigationManager
+@inject ISnackbar SnackBar
+
+<MudDialog class="card shadow-2-strong" style="border-radius: 1rem;">
+
+    <DialogContent>
+
+        <MudCard class="card-body p-5 text-center">
+            @* <h3 class="mb-5">Book Slot</h3> *@
+            <EditForm Model="createAppointmentRequest" OnValidSubmit="HandleSubmit">
+                <DataAnnotationsValidator/>
+
+                <MudDatePicker
+                    Label="Booking Start Date" HelperText="Only Monday-Thursday, Within 7-days"
+                    IsDateDisabledFunc="@((DateTime dt) => !(dt >= System.DateTime.Now.Date && dt <= System.DateTime.Now.Date.AddDays(6)) || dt.DayOfWeek == DayOfWeek.Friday || dt.DayOfWeek == DayOfWeek.Saturday || dt.DayOfWeek == DayOfWeek.Sunday)"
+                    @bind-Date="_startDate" Variant="Variant.Outlined"/>
+
+                <MudTimePicker @ref="_picker" Label="Start Time" AmPm="true" @bind-Time="_startTime"
+                               @bind-Time:after="StartTimeChanged"
+                               OpenTo="OpenTo.Hours"
+                               TimeEditMode="TimeEditMode.OnlyHours" 
+                               MinTime="06:00:00" 
+                               MaxTime="20:00:00"
+                               Variant="Variant.Outlined" AutoClose="false" PickerVariant="PickerVariant.Dialog" HelperText="Working Hours between 6:00 AM - 8:00 PM (Complete Hours Only)">
+                    <PickerActions Context="pickerContext">
+                        @* <MudButton Class="mr-auto align-self-start" OnClick="@(() => _picker.ClearAsync())">Clear *@
+                        @* </MudButton> *@
+                        <MudButton OnClick="@(() => _picker.CloseAsync(false))">Cancel</MudButton>
+                        <MudButton Color="Color.Primary" OnClick="@(() => _picker.CloseAsync())">Ok</MudButton>
+                    </PickerActions>
+                </MudTimePicker>
+
+                <MudNumericField TextChanged="EndTimeChanged" @bind-Value="_duration" Label="Duration"
+                                 Variant="Variant.Outlined" Min="1" Max="3"/>
+
+                <MudTimePicker ReadOnly="true" Label="End Time" AmPm="true" @bind-Time="_endTime" OpenTo="OpenTo.Hours"
+                               TimeEditMode="TimeEditMode.OnlyHours" Variant="Variant.Outlined"/>
+
+
+                @* <MudButton class="btn btn-primary btn-lg btn-block" ButtonType="ButtonType.Submit" *@
+                @*            Color="Color.Primary"> *@
+                @*     Book Slot *@
+                @* </MudButton> *@
+                <MudCardActions Class="justify-content-center mt-3">
+                    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">Book Slot</MudButton>
+
+                </MudCardActions>
+            </EditForm>
+            
+        </MudCard>
+
+
+
+    </DialogContent>
+</MudDialog>
+
+@code {
+    private MudTimePicker _picker;
+    private DateTime _currentDateTime = DateTime.Now;
+    private TimeSpan? _setStartTime = new TimeSpan(00, 00, 00);
+
+    private TimeSpan? _startTime = new TimeSpan(00, 00, 00);
+    private TimeSpan? _endTime = new TimeSpan(00, 00, 00);
+
+    private DateTime? _startDate = DateTime.Now.Date;
+    private DateTime? _endDate = DateTime.Now.Date;
+    private int _duration = 1;
+    bool success;
+    bool isFirstRun = true;
+    
+    TimeSpan earliestTime = new TimeSpan(6, 0, 0); // 6:00 AM
+    TimeSpan latestTime = new TimeSpan(20, 0, 0); // 8:00 PM
+
+    private List<Appointment> _appointments = new List<Appointment>();
+
+
+    CreateAppointmentRequest createAppointmentRequest = new CreateAppointmentRequest { BookingStart = System.DateTime.Now.Date, BookingEnd = System.DateTime.Now.Date };
+
+
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; }
+
+    [Parameter] public string ContentText { get; set; }
+
+    [Parameter] public string ButtonText { get; set; }
+
+    [Parameter] public Color Color { get; set; }
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok(true));
+
+    private void Cancel() => MudDialog.Cancel();
+
+
+    private MudForm form;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Initialize start time to 6:00 AM if not set
+        if (!_startTime.HasValue)
+        {
+            _startTime = earliestTime;
+        }
+
+        // Initialize createAppointmentRequest
+        createAppointmentRequest = new CreateAppointmentRequest 
+        { 
+            BookingStart = DateTime.Now.Date, 
+            BookingEnd = DateTime.Now.Date 
+        };
+
+        await EndTimeChanged();
+
+        try
+        {
+            await AppointmentService.GetAllFutureAppointments();
+            AppointmentService.OnChange += StateHasChanged;
+
+            _appointments = AppointmentService.Appointments ?? new List<Appointment>();
+        }
+
+        catch (Exception e)
+        {
+            Console.WriteLine($"Error loading appointments: {e.Message}");
+            _appointments = new List<Appointment>();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // if (firstRender)
+        //     await SetStartTime();
+    }
+
+    async Task HandleSubmit()
+    {
+        bool isValidSubmit = true;
+
+        // Validate that all required fields are set
+        if (!_startDate.HasValue || !_startTime.HasValue || !_endTime.HasValue)
+        {
+            SnackBar.Add("Please select a valid date and time.", Severity.Error);
+            return;
+        }
+
+        createAppointmentRequest.BookingStart = (DateTime)_startDate + (TimeSpan)_startTime;
+        createAppointmentRequest.BookingEnd = (DateTime)_startDate + (TimeSpan)_endTime;
+
+        // Validate day of week (Monday-Thursday only)
+        if (createAppointmentRequest.BookingStart.DayOfWeek == DayOfWeek.Friday || 
+            createAppointmentRequest.BookingStart.DayOfWeek == DayOfWeek.Saturday || 
+            createAppointmentRequest.BookingStart.DayOfWeek == DayOfWeek.Sunday)
+        {
+            isValidSubmit = false;
+            SnackBar.Add("Bookings are only allowed from Monday to Thursday.", Severity.Error);
+        }
+
+        if (createAppointmentRequest.BookingStart < _currentDateTime)
+        {
+            isValidSubmit = false;
+            SnackBar.Add("The Start DateTime cannot be less than the current DateTime", Severity.Error);
+        }
+        
+        //Working Hours (6am-8pm)
+        if (createAppointmentRequest.BookingStart.TimeOfDay < earliestTime || createAppointmentRequest.BookingStart.TimeOfDay > latestTime)
+        {
+            isValidSubmit = false;
+            SnackBar.Add("The Start Time must be between 6:00 AM and 8:00 PM.", Severity.Error);
+        }
+        
+        // Ensure end time doesn't exceed 8pm
+        if (createAppointmentRequest.BookingEnd.TimeOfDay > latestTime)
+        {
+            isValidSubmit = false;
+            SnackBar.Add("The End Time cannot exceed 8:00 PM.", Severity.Error);
+        }
+
+        // Validate that only complete hours are selected (no minutes)
+        if (_startTime.HasValue && _startTime.Value.Minutes != 0)
+        {
+            isValidSubmit = false;
+            SnackBar.Add("Only complete hours are allowed (no minutes).", Severity.Error);
+        }
+
+
+        // Check for overlapping appointments
+        if (_appointments != null)
+        {
+            foreach (var a in _appointments)
+            {
+                if ((createAppointmentRequest.BookingStart < a.BookingEnd && createAppointmentRequest.BookingEnd > a.BookingStart) ||
+                    (createAppointmentRequest.BookingStart >= a.BookingStart && createAppointmentRequest.BookingStart < a.BookingEnd) ||
+                    (createAppointmentRequest.BookingEnd > a.BookingStart && createAppointmentRequest.BookingEnd <= a.BookingEnd) ||
+                    (createAppointmentRequest.BookingStart <= a.BookingStart && createAppointmentRequest.BookingEnd >= a.BookingEnd))
+                {
+                    isValidSubmit = false;
+                    SnackBar.Add("The selected time is overlapping with an exisiting booking", Severity.Error);
+                    break; // Exit loop once overlap is found
+                }
+            }
+        }
+
+
+        if (isValidSubmit)
+        {
+            try
+            {
+                await AppointmentService.CreateAppointment(createAppointmentRequest);
+                success = true;
+                MudDialog.Close(DialogResult.Ok("booked"));
+            }
+            catch (Exception ex)
+            {
+                SnackBar.Add($"Error creating appointment: {ex.Message}", Severity.Error);
+            }
+        }
+        else
+        {
+            SnackBar.Add("Please fix the validation errors above", Severity.Error);
+        }
+    }
+
+    async Task EndTimeChanged()
+    {
+        if (_startTime.HasValue)
+        {
+            _endTime = _startTime.Value.Add(new TimeSpan(_duration, 0, 0));
+            
+            // Ensure end time doesn't exceed 8pm
+            if (_endTime.Value > latestTime)
+            {
+                // Adjust duration to fit within 8pm limit
+                var maxDuration = latestTime - _startTime.Value;
+                _duration = (int)maxDuration.TotalHours;
+                _endTime = _startTime.Value.Add(new TimeSpan(_duration, 0, 0));
+            }
+        }
+        StateHasChanged();
+    }
+
+    async Task StartTimeChanged()
+    {
+        // Ensure only complete hours are selected (set minutes to 0)
+        if (_startTime.HasValue && _startTime.Value.Minutes != 0)
+        {
+            _startTime = new TimeSpan(_startTime.Value.Hours, 0, 0);
+        }
+
+        // Ensure time is within allowed range (6am-8pm)
+        if (_startTime.HasValue)
+        {
+            if (_startTime.Value < earliestTime)
+            {
+                _startTime = earliestTime; // Set to 6:00 AM
+            }
+            else if (_startTime.Value > latestTime)
+            {
+                _startTime = latestTime; // Set to 8:00 PM
+            }
+        }
+        else
+        {
+            // Set default time to 6:00 AM if no time is selected
+            _startTime = earliestTime;
+        }
+        
+        _endTime = _startTime.Value.Add(new TimeSpan(_duration, 0, 0));
+        StateHasChanged();
+    }
+
+    async Task SetStartTime()
+    {
+        _setStartTime = DateTime.Now.TimeOfDay;
+
+        if (_setStartTime.Value.Minutes > 0 && _setStartTime.Value.Minutes < 30)
+        {
+            _setStartTime = new TimeSpan(_setStartTime.Value.Hours, 30, _setStartTime.Value.Seconds);
+        }
+
+        // else if (_setStartTime.Value.Minutes > 30 && (_setStartTime.Value.Minutes < 59 && _setStartTime.Value.Seconds < 59 && _setStartTime.Value.Milliseconds < 999))
+        else if (_setStartTime.Value.Minutes > 30)
+        {
+            _setStartTime = new TimeSpan(_setStartTime.Value.Hours + 1, 00, _setStartTime.Value.Seconds);
+        }
+
+
+        _startTime = _setStartTime;
+
+        StateHasChanged();
+    }
+
+
+}
